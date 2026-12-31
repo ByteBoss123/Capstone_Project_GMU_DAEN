@@ -1,0 +1,27 @@
+name: warehouse
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: winery
+          POSTGRES_PASSWORD: winery
+          POSTGRES_DB: winery
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U winery" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://winery:winery@localhost:5432/winery
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python warehouse/load.py
+      - run: pytest tests/ -v

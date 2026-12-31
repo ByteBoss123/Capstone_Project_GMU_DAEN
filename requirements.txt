@@ -1,0 +1,5 @@
+openpyxl
+psycopg2-binary
+pytest
+
+# Excel pipeline only (Windows): xlwings numpy statsmodels
