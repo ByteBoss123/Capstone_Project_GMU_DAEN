@@ -18,6 +18,31 @@ Three scripts run in order against the forecasting workbook while it is open in 
 
 **Status flag:** a wine is `URGENT` when the inventory projected at release (moving-average model) is below 15% of the following 12 months of demand; otherwise `STABLE`.
 
+## PostgreSQL warehouse
+
+`warehouse/load.py` reads the workbook directly (no Excel needed) and loads 16 yearly sheets, 2009 to 2026, into PostgreSQL. It was added in December 2026, after the capstone, and is not part of what was delivered to Pearmund Cellars.
+
+| | |
+|---|---|
+| Loaded | 800 wine lots, 4,654 monthly sales values, 83 wine names, 36 planned bottlings |
+| Tables | `dim_wine`, `dim_month`, `fact_monthly_sales`, `fact_lot_inventory`, `fact_case_plan`, plus `etl_run` and `data_quality_issue` |
+| Views | `v_monthly_demand`, `v_yearly_kpis`, `v_seasonality`, `v_stock_cover`, `v_reconciliation`, ready to connect to Tableau or Power BI |
+| Checked against the workbook | Lot totals match in 15 of 16 years. In 2010 one lot has a typed total of 60 cases and no monthly figures |
+| Checked against the Excel pipeline | Every shared wine matches `Data_Audit` in every month |
+| Data problems logged | 92, including 33 lots whose stock does not balance and 50 months where a sheet's TOTAL row leaves out some lots |
+
+2011 and 2012 are missing: the sheet named `2011` is an unfinished copy of `2013`, so it is skipped to avoid counting those months twice.
+
+```bash
+docker compose up -d
+pip install -r requirements.txt
+export DATABASE_URL=postgresql://winery:winery@localhost:5432/winery
+python warehouse/load.py
+pytest tests/
+```
+
+The load is a single transaction and can be repeated safely.
+
 ## Files
 
 | File | Contents |
@@ -27,8 +52,11 @@ Three scripts run in order against the forecasting workbook while it is open in 
 | `case_planning.xlsx` | Case counts by vintage, winery and wine |
 | `data_extractor.py`, `demand_predictor.py`, `crush.py` | Pipeline steps 1–3 |
 | `run_all.py` | Runs the three steps in order |
+| `wine_names.py` | Wine-name rules shared by the Excel scripts and the loader |
+| `warehouse/` | PostgreSQL schema, views and loader |
+| `tests/` | Warehouse tests, run on every push against PostgreSQL 16 |
 
-## Running it
+## Running the Excel pipeline
 
 Requires Windows with Excel, Python 3, and `pip install xlwings numpy statsmodels`.
 
